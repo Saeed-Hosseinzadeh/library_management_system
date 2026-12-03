@@ -160,6 +160,7 @@ class BookView(ttk.Frame):
         self._load_books(result.data or [])
 
     def _load_books(self, books):
+        self.clear_form()
         for item in self.tree.get_children():
             self.tree.delete(item)
 

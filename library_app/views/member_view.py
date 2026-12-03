@@ -130,6 +130,7 @@ class MemberView(ttk.Frame):
         self._load_members(result.data or [])
 
     def _load_members(self, members):
+        self.clear_form()
         for item in self.tree.get_children():
             self.tree.delete(item)
 

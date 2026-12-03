@@ -61,6 +61,7 @@ class Loan(Base):
     book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE"), nullable=False, index=True)
     member_id: Mapped[int] = mapped_column(ForeignKey("members.id", ondelete="CASCADE"), nullable=False, index=True)
     loan_date: Mapped[date] = mapped_column(Date, nullable=False)
+    due_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     return_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
 
     book: Mapped["Book"] = relationship(back_populates="loans")

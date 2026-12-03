@@ -6,7 +6,7 @@ from typing import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from library_app.db.models import Member
+from library_app.db.models import Member, Loan
 from library_app.domain.exceptions import DuplicateMemberIDError, MemberNotFoundError, ValidationError
 from library_app.domain.validators import validate_identifier, validate_non_empty_string
 from library_app.repositories.member_repository import MemberRepository
@@ -102,6 +102,9 @@ class MemberService:
         member = self.repository.get_by_id(session, member_pk)
         if member is None:
             raise MemberNotFoundError("Member not found.")
+        history = select(Loan.id).where(Loan.member_id == member.id).limit(1)
+        if session.scalar(history) is not None:
+            raise ValidationError("Cannot delete a member with loan history.")
         self.repository.delete(session, member)
 
     @staticmethod

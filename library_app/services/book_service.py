@@ -3,12 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from library_app.db.models import Book
+from library_app.db.models import Book, Loan
 from library_app.domain.exceptions import BookNotFoundError, DuplicateISBNError, ValidationError
-from library_app.domain.validators import normalize_isbn, validate_non_empty_string
+from library_app.domain.validators import validate_isbn, validate_non_empty_string
 from library_app.repositories.book_repository import BookRepository
 
 
@@ -62,7 +62,7 @@ class BookService:
         """Create a new book."""
         title = validate_non_empty_string(data.title, "title")
         author = validate_non_empty_string(data.author, "author")
-        isbn = normalize_isbn(data.isbn)
+        isbn = validate_isbn(data.isbn)
 
         publisher = self._clean_optional(data.publisher)
         category = self._clean_optional(data.category)
@@ -93,7 +93,7 @@ class BookService:
 
         title = validate_non_empty_string(data.title, "title")
         author = validate_non_empty_string(data.author, "author")
-        isbn = normalize_isbn(data.isbn)
+        isbn = validate_isbn(data.isbn)
 
         existing = self.repository.get_by_isbn(session, isbn)
         if existing is not None and existing.id != book.id:
@@ -104,6 +104,12 @@ class BookService:
         publication_year = self._validate_publication_year(data.publication_year)
         copies_total = self._validate_copies_total(data.copies_total)
         quantity = self._validate_quantity(data.quantity, copies_total)
+
+        active_loans = session.scalar(
+            select(func.count(Loan.id)).where(Loan.book_id == book.id, Loan.return_date.is_(None))
+        )
+        if quantity + active_loans > copies_total:
+            raise ValidationError("Available copies plus active loans exceed total copies.")
 
         book.title = title
         book.author = author
@@ -122,6 +128,9 @@ class BookService:
         book = self.repository.get_by_id(session, book_id)
         if book is None:
             raise BookNotFoundError("Book not found.")
+        history = select(Loan.id).where(Loan.book_id == book.id).limit(1)
+        if session.scalar(history) is not None:
+            raise ValidationError("Cannot delete a book with loan history.")
         self.repository.delete(session, book)
 
     @staticmethod

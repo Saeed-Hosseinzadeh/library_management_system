@@ -34,6 +34,15 @@ class LoanController:
             logger.exception("Failed to load active loans.")
             return ControllerResult.fail("Failed to load active loans.")
 
+    def list_loans(self, status, member_id=""):
+        try:
+            with session_scope() as session:
+                loans = self.service.loan_repository.list_loans(session, status, member_id.strip())
+                return ControllerResult.ok(loans)
+        except Exception:
+            logger.exception("Failed to load loan history.")
+            return ControllerResult.fail("Failed to load loan history.")
+
     def issue_loan(self, member_id: str, isbn: str) -> ControllerResult[Loan]:
         """Issue a loan."""
         try:

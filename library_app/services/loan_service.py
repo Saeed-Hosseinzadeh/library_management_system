@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Sequence
 
 from sqlalchemy import select
@@ -15,7 +15,7 @@ from library_app.domain.exceptions import (
     MemberNotFoundError,
     ValidationError,
 )
-from library_app.domain.validators import normalize_isbn, validate_identifier
+from library_app.domain.validators import validate_isbn, validate_identifier
 from library_app.repositories.book_repository import BookRepository
 from library_app.repositories.loan_repository import LoanRepository
 from library_app.repositories.member_repository import MemberRepository
@@ -49,7 +49,7 @@ class LoanService:
     def issue_loan(self, session: Session, data: BorrowBookData) -> Loan:
         """Create a loan and decrement available quantity."""
         member_identifier = validate_identifier(data.member_id, "member_id")
-        isbn = normalize_isbn(data.isbn)
+        isbn = validate_isbn(data.isbn)
 
         member = self.member_repository.get_by_member_id(session, member_identifier)
         if member is None:
@@ -75,6 +75,7 @@ class LoanService:
             book_id=book.id,
             member_id=member.id,
             loan_date=date.today(),
+            due_date=date.today() + timedelta(days=14),
             return_date=None,
         )
         self.loan_repository.add(session, loan)

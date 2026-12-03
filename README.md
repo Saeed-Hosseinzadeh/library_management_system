@@ -1,77 +1,53 @@
-# Enterprise Library Management System (LMS)
+# Library Manager
 
-A robust, enterprise-grade Desktop Library Management System built with **Python 3**, featuring a highly decoupled **Layered Architecture (Clean/Domain-Driven Design principles)**, driven by **SQLAlchemy ORM (2.0 style)**, and wrapped in an intuitive reactive interface using **Tkinter (ttk)**.
+Library Manager is an offline Windows desktop app for a library circulation desk. A librarian can catalogue books, register readers, issue and return copies, and look up overdue loans or a reader's borrowing history. The application stores its records locally in SQLite.
 
-The project demonstrates production-ready patterns, including explicit Data Transfer Objects (DTOs), transactional session scopes (Unit of Work approximation), structured Domain Validation, custom Exceptions, and full inversion of control capability for unit testing.
+![Demonstration of the Library Manager desktop workflow](demo.gif)
 
----
----
+## Start on Windows
 
-## 🖥️ Application Demo
+**From the desktop bundle.** Extract the full ZIP to a writable folder. Open **LibraryManager.exe** for your own library or **Start-Demo.cmd** to explore the included fictional records. The demo saves changes in the extracted folder.
 
-Here is a quick walkthrough of the Enterprise Library Management System, showcasing the end-to-end flow of adding books, registering members, issuing loans, and running the automated test suite:
+**From a source checkout.** Install Python 3.13 with Tcl/Tk support, then run these commands from the repository root in PowerShell.
 
-![Library Management System Demo](demo.gif)
+~~~powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run.py
+~~~
 
----
-## 🏗️ Architecture & Component Design
+## Try a loan from start to finish
 
-The system is rigorously isolated into distinctive conceptual layers to guarantee maximum maintainability, loose coupling, and individual component testability.
+In an empty library:
 
-### Layer Separation
-* **Domain & Validation Layer (`domain/`)**: Pure business logic, core invariant constraints, self-contained business validators, and custom application exceptions. Completely independent of frameworks or databases.
-* **Database & Persistence Layer (`db/` & `repositories/`)**: Declarative database models mapping cleanly to physical engines, paired with the *Repository Pattern* to encapsulate querying logic away from application business workflows.
-* **Service Layer (`services/`)**: The orchestrator of application use-cases. Coordinates data transformations via custom Data Transfer Objects (DTOs), boundaries business state updates, evaluates invariants, and acts as the strict operational perimeter.
-* **Controller Layer (`controllers/`)**: Acts as an API gateway for the UI. Safely manages transaction boundaries via unified database contextual scopes (`session_scope`) and returns generic, deterministic outcome wrappers (`ControllerResult`) containing typed payloads or descriptive, user-friendly failures.
-* **Presentation Layer (`views/`)**: A rich, modular Tkinter desktop client decoupled from underlying logic, communicating exclusively via structured Controller entrypoints.
+1. In **Books**, add *Clean Code* by Robert C. Martin with ISBN `9780132350884`. Enter `1` for both total and available copies.
+2. In **Members**, register a reader with member ID `DEMO`.
+3. In **Loans**, enter the member ID and ISBN and select **Issue Loan**. The active loan shows a due date 14 days after issue. Available stock is now zero.
+4. Select that loan and choose **Return selected loan**. Switch to **History**, enter `DEMO` in the member filter and select **Filter**. The returned loan remains visible with its return date, and the copy is available again.
 
----
+With the bundled demo, go directly to **Loans** and choose **Overdue** to inspect an existing overdue loan.
 
-## 📂 Project Structure
+## How circulation records stay consistent
 
-```text
-library_management_system/
-│
-├── library_app/
-│   ├── config/                     # Application configurations & runtime settings
-│   │   └── settings.py
-│   │
-│   ├── domain/                     # Pure Business Core (Framework Independent)
-│   │   ├── exceptions.py           # Strongly-typed domain-specific exceptions
-│   │   └── validators.py           # Enterprise invariant validation rules
-│   │
-│   ├── db/                         # Persistence Infrastructure Mapping
-│   │   ├── base.py                 # Core SQLAlchemy Declarative Registries
-│   │   ├── models.py               # Optimized mapping schemes & relations
-│   │   └── session.py              # Context-managed transaction boundary handlers
-│   │
-│   ├── repositories/               # Isolation layer for persistent IO actions
-│   │   ├── book_repository.py
-│   │   ├── member_repository.py
-│   │   └── loan_repository.py
-│   │
-│   ├── services/                   # Application Use-Cases & Workflow Orchestration
-│   │   ├── book_service.py         # Handles inventories, stock checks, and mutations
-│   │   ├── member_service.py       # Manages unified membership allocations
-│   │   └── loan_service.py         # Automates atomic lease execution/termination
-│   │
-│   ├── controllers/                # Boundary transactional API mappings
-│   │   ├── base_controller.py      # Unified ControllerResult interfaces
-│   │   ├── book_controller.py
-│   │   ├── member_controller.py
-│   │   ├── loan_controller.py
-│   │   └── app_controller.py
-│   │
-│   ├── utils/                      # Shared Helper Utilities & Auxiliary Toolsets
-│   │   ├── __init__.py             # Package initialization boilerplate
-│   │   └── validators.py           # Low-level input laundering & structural validation
-│   │
-│   └── views/                      # UI Components & Hierarchical Event Wiring
-│       ├── main_window.py          # Application desktop framework root
-│       ├── book_view.py            # Inventory tracking window layout
-│       ├── member_view.py          # Membership index & profiling UI
-│       └── loan_view.py            # Dynamic loan registers & processing
-│
-├── requirements.txt                # Production dependency registry
-├── run.py                          # Unified Application bootstrap script
-└── README.md                       # Architectural documentation
+| Situation | Application behavior |
+| --- | --- |
+| Two readers request the last copy | SQLite serializes the transactions before the availability check. One loan succeeds. |
+| A reader already holds the same title | A unique index on active member/book pairs prevents a second open loan for that pair. Returning it allows a later loan. |
+| A librarian edits stock while copies are on loan | The service rejects a change when available copies plus active loans would exceed total copies. |
+| A reader or title has borrowing history | The service blocks deletion, including after return, so the history can still be retrieved. |
+| A legacy loan has no recorded due date | The upgrade preserves the loan and leaves its deadline blank. Only open loans with a known, past deadline appear under **Overdue**. |
+
+## Development and verification
+
+The UI uses Tkinter and ttk. Controllers manage transaction boundaries, services validate circulation rules, and SQLAlchemy maps books, members and loans to SQLite. Schema upgrades run at startup. See the [migration implementation](library_app/db/migrations.py) and the [regression tests](tests/).
+
+Run the suite from the same environment used to launch the app:
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pytest -q
+~~~
+
+The suite covers ISBN validation, issuing and returning loans, editing stock with outstanding loans, preserving history, filtering overdue records, repeatable migration and two readers competing for one copy.
+
+- [Desktop operations guide](docs/desktop-guide.md) covers database location, backup, upgrade and recovery.
+- [Windows build guide](docs/windows-build.md) covers executable packaging, the screen smoke test and the GitHub Actions artifact.

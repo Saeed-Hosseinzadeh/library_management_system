@@ -13,6 +13,8 @@ class LoanView(ttk.Frame):
         self.selected_loan_id = None
 
         self.member_identifier_var = tk.StringVar()
+        self.status = tk.StringVar(value="Active")
+        self.history_member = tk.StringVar()
         self.isbn_var = tk.StringVar()
 
         self._build_layout()
@@ -43,7 +45,7 @@ class LoanView(ttk.Frame):
 
         self.tree = ttk.Treeview(
             table_frame,
-            columns=("id", "member", "book", "isbn", "loan_date"),
+            columns=("id", "member", "book", "isbn", "loan_date", "due", "returned"),
             show="headings",
             height=18,
         )
@@ -53,13 +55,17 @@ class LoanView(ttk.Frame):
             "book": "Book",
             "isbn": "ISBN",
             "loan_date": "Loan Date",
+            "due": "Due date",
+            "returned": "Returned",
         }
         widths = {
             "id": 80,
             "member": 180,
             "book": 220,
             "isbn": 130,
-            "loan_date": 120,
+            "loan_date": 100,
+            "due": 100,
+            "returned": 100,
         }
         for key, text in headings.items():
             self.tree.heading(key, text=text)
@@ -74,19 +80,28 @@ class LoanView(ttk.Frame):
 
         action_frame = ttk.Frame(self)
         action_frame.grid(row=2, column=0, sticky="ew", pady=(10, 0))
-        ttk.Button(action_frame, text="Terminate Selected Loan", command=self.terminate_loan).pack(side="left")
+        status = ttk.Combobox(action_frame, textvariable=self.status, values=("Active", "Overdue", "History"), state="readonly", width=10)
+        status.pack(side="left")
+        status.bind("<<ComboboxSelected>>", lambda _: self.refresh_loans())
+        ttk.Label(action_frame, text="Member ID").pack(side="left", padx=8)
+        entry = ttk.Entry(action_frame, textvariable=self.history_member)
+        entry.pack(side="left")
+        entry.bind("<Return>", lambda _: self.refresh_loans())
+        ttk.Button(action_frame, text="Filter", command=self.refresh_loans).pack(side="left", padx=8)
+        ttk.Button(action_frame, text="Return selected loan", command=self.terminate_loan).pack(side="left")
 
     def _show_error(self, result):
         messagebox.showerror("Error", result.message or "Operation failed.")
 
     def refresh_loans(self):
-        result = self.controller.get_active_loans()
+        result = self.controller.list_loans(self.status.get(), self.history_member.get())
         if not result.success:
             self._show_error(result)
             return
         self._load_loans(result.data or [])
 
     def _load_loans(self, loans):
+        self.selected_loan_id = None
         for item in self.tree.get_children():
             self.tree.delete(item)
 
@@ -108,6 +123,8 @@ class LoanView(ttk.Frame):
                     book_label,
                     isbn,
                     str(loan.loan_date),
+                    loan.due_date or "",
+                    loan.return_date or "",
                 ),
             )
 

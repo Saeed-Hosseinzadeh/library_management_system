@@ -3,7 +3,7 @@ import re
 from library_app.domain.exceptions import ValidationError
 
 _IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
-_NON_DIGIT_PATTERN = re.compile(r"\D")
+_ISBN_SEPARATORS = re.compile(r"[ -]")
 
 
 def sanitize_string(value: str) -> str:
@@ -34,7 +34,10 @@ def validate_identifier(value: str, field_name: str = "Identifier") -> str:
 def normalize_isbn(isbn: str) -> str:
     """Normalize ISBN."""
     cleaned = validate_non_empty_string(isbn, "ISBN").upper()
-    return _NON_DIGIT_PATTERN.sub("", cleaned[:-1]) + cleaned[-1] if cleaned.endswith("X") else _NON_DIGIT_PATTERN.sub("", cleaned)
+    normalized = _ISBN_SEPARATORS.sub("", cleaned)
+    if not re.fullmatch(r"[0-9]+X?", normalized):
+        raise ValidationError("ISBN is invalid.")
+    return normalized
 
 
 def _is_valid_isbn10(isbn: str) -> bool:
