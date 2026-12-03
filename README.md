@@ -6,7 +6,7 @@ Library Manager is an offline Windows desktop app for a library circulation desk
 
 ## Start on Windows
 
-**From the desktop bundle.** Extract the full ZIP to a writable folder. Open **LibraryManager.exe** for your own library or **Start-Demo.cmd** to explore the included fictional records. The demo saves changes in the extracted folder.
+**From the [Windows release](https://github.com/Saeed-Hosseinzadeh/library_management_system/releases/tag/v1.0.0).** Download LibraryManager-Windows.zip. Extract the full ZIP to a writable folder. Open **LibraryManager.exe** for your own library or **Start-Demo.cmd** to explore the included fictional records. The demo saves changes in the extracted folder.
 
 **From a source checkout.** Install Python 3.13 with Tcl/Tk support, then run these commands from the repository root in PowerShell.
 

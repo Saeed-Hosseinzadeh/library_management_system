@@ -1,0 +1,26 @@
+name: Windows desktop
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.txt -r requirements-build.txt
+      - run: python -m pytest -q
+      - run: python -m PyInstaller --onefile --windowed --name LibraryManager run.py
+      - name: Check packaged screens
+        shell: pwsh
+        run: |
+          $env:LIBRARY_DB_PATH = Join-Path $env:RUNNER_TEMP 'smoke.db'
+          $process = Start-Process ./dist/LibraryManager.exe -ArgumentList '--smoke-test' -PassThru -WindowStyle Hidden
+          if (-not $process.WaitForExit(60000)) { $process.Kill(); throw "Smoke test timed out" }
+          if ($process.ExitCode -ne 0) { throw "Smoke test failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LibraryManager-Windows
+          path: dist/LibraryManager.exe

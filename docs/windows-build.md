@@ -26,4 +26,4 @@ if ($app.ExitCode -ne 0) { throw "Desktop smoke test failed ($($app.ExitCode))."
 
 ## Continuous integration
 
-The [Windows workflow](../.github/workflows/windows.yml) is configured for pushes, pull requests and manual runs. It runs pytest, builds the executable, runs the packaged screen check and uploads **LibraryManager-Windows** as a workflow artifact. A successful run contains the executable. The separately assembled desktop demo ZIP also includes a fictional database, a demo launcher and a getting-started text file.
+The [Windows workflow template](windows-workflow.yml) can be installed as `.github/workflows/windows.yml` by a maintainer with workflow permission. Once installed, it is configured for pushes, pull requests and manual runs. It runs pytest, builds the executable, runs the packaged screen check and uploads **LibraryManager-Windows** as a workflow artifact. A successful run contains the executable. The separately assembled desktop demo ZIP also includes a fictional database, a demo launcher and a getting-started text file.
